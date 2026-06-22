@@ -16,11 +16,31 @@ let undoCounts = { white: 0, black: 0 };  // 双方已用悔棋次数
 const MAX_UNDO_NORMAL = 3;                  // 普通玩家每局限悔 3 次
 let unlimitedUndoColor = null;              // 'white' 或 'black'（酱酱的颜色）
 
+// ---- 暗黑模式 ----
+const DARK_MODE_KEY = 'chess-dark-mode';
+
+function loadDarkMode() {
+    const saved = localStorage.getItem(DARK_MODE_KEY);
+    if (saved === 'light') {
+        document.body.classList.add('light-mode');
+        document.getElementById('theme-toggle').textContent = '☀️';
+    }
+}
+
+function toggleDarkMode() {
+    const isLight = document.body.classList.toggle('light-mode');
+    localStorage.setItem(DARK_MODE_KEY, isLight ? 'light' : 'dark');
+    document.getElementById('theme-toggle').textContent = isLight ? '☀️' : '🌙';
+}
+
 // ---- 初始化 ----
 document.addEventListener('DOMContentLoaded', () => {
+    loadDarkMode();
+
     document.getElementById('start-btn').addEventListener('click', startGame);
     document.getElementById('undo-btn').addEventListener('click', handleUndo);
     document.getElementById('reset-btn').addEventListener('click', resetGame);
+    document.getElementById('theme-toggle').addEventListener('click', toggleDarkMode);
 
     // 回车快速开始
     document.getElementById('black-name').addEventListener('keydown', (e) => {
@@ -80,6 +100,7 @@ function startGame() {
     document.getElementById('black-name-display').textContent = blackPlayerName;
 
     // 渲染棋盘
+    document.getElementById('move-history').innerHTML = '';
     renderBoard(null, null, null);
     updateInfoPanel();
     updateUndoButton();
@@ -194,6 +215,35 @@ function tryMove(from, to) {
 }
 
 /**
+ * 更新走棋记录面板
+ */
+function updateMoveHistory() {
+    const historyEl = document.getElementById('move-history');
+    if (!historyEl || !chess) return;
+
+    const history = chess.history({ verbose: true });
+    var html = '';
+    var moveNum = 0;
+
+    for (var i = 0; i < history.length; i++) {
+        if (i % 2 === 0) {
+            moveNum++;
+            html += '<span><strong>' + moveNum + '.</strong> ' + history[i].san;
+        } else {
+            html += ' ' + history[i].san + '</span>';
+        }
+        // 如果最后一手是白方走的（奇数长度），用单独的 span 包住
+        if (i === history.length - 1 && i % 2 === 0) {
+            html += '</span>';
+        }
+    }
+
+    historyEl.innerHTML = html || '<span style="color:var(--coord-color)">对局开始，白方先走！</span>';
+    // 自动滚到底部
+    historyEl.scrollTop = historyEl.scrollHeight;
+}
+
+/**
  * 更新信息面板：子力、被吃棋子、回合指示
  */
 function updateInfoPanel() {
@@ -244,6 +294,9 @@ function updateInfoPanel() {
     } else {
         msgEl.style.display = 'none';
     }
+
+    // 更新走棋记录
+    updateMoveHistory();
 
     // 更新悔棋按钮
     updateUndoButton();

@@ -67,6 +67,11 @@ function renderBoard(selectedSquare, lastMoveFrom, lastMoveTo) {
                 pieceEl.className = 'piece';
                 pieceEl.classList.add(piece.color === 'w' ? 'white-piece' : 'black-piece');
 
+                // 棋子动画：到达目标格时弹一下
+                if (squareId === lastMoveTo) {
+                    pieceEl.classList.add('just-moved');
+                }
+
                 var key = piece.color + piece.type.toUpperCase();
                 pieceEl.textContent = PIECE_UNICODE[key] || '?';
                 squareEl.appendChild(pieceEl);
